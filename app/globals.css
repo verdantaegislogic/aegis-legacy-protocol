@@ -10,6 +10,20 @@
   --border: #16365c;
   --primary: #00f0ff;
   --primary-foreground: #00151d;
+  --destructive: #ff5c7c;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
 }
 
 * { box-sizing: border-box; }
@@ -25,12 +39,7 @@ body { margin: 0; background: radial-gradient(circle at 72% 20%, #0b1d42 0%, #03
 .globe-label-west { left: 1.25rem; }
 .globe-label-east { right: 1.25rem; color: #00f0ff; }
 .globe-map-hint { position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); pointer-events: none; color: rgba(174, 225, 242, 0.7); font: 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .globe-node-pulse { animation: none; } }
 
-
-@media (prefers-reduced-motion: reduce) {
-  .holographic-globe canvas { opacity: 0.85; }
-}
 button { font: inherit; }
 .street-view-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgba(1, 5, 16, 0.82); backdrop-filter: blur(12px); }
 .street-view-card { width: min(100%, 42rem); overflow: hidden; border: 1px solid rgba(0, 240, 255, 0.42); border-radius: 1rem; background: #071226; box-shadow: 0 0 60px rgba(0, 240, 255, 0.18); }
@@ -76,9 +85,10 @@ button { font: inherit; }
 .street-view-footer span { color: #7693ad; font-size: 9px; letter-spacing: 0.08em; }
 @media (max-width: 480px) { .street-view-backdrop { align-items: end; padding: 0.5rem; } .street-view-card { border-radius: 1rem 1rem 0.5rem 0.5rem; } .street-view-frame { aspect-ratio: 4 / 3; } }
 
-button { font: inherit; }
 ::selection { background: color-mix(in oklab, var(--primary) 28%, transparent); color: var(--foreground); }
 
 @media (prefers-reduced-motion: reduce) {
+  .globe-node-pulse { animation: none; }
+  .holographic-globe canvas { opacity: 0.85; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

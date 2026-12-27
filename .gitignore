@@ -1,7 +1,15 @@
+# Dependencies & build output
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+
 # Logs
 logs
 *.log
 npm-debug.log*
+pnpm-debug.log*
 
 # OS metadata
 .DS_Store
@@ -9,4 +17,5 @@ Thumbs.db
 
 # Credentials (CRITICAL: Never upload your real keys)
 .env
+.env*.local
 *.pem
