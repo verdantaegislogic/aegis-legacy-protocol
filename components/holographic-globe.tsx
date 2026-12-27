@@ -1,8 +1,8 @@
 "use client"
 
-import { Html, OrbitControls, PerspectiveCamera, Sparkles, useTexture } from "@react-three/drei"
+import { Html, OrbitControls, PerspectiveCamera, Sparkles } from "@react-three/drei"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { Component, Suspense, useMemo, useRef, useState, type ReactNode } from "react"
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import * as THREE from "three"
 import type { SignalLocation } from "@/components/street-view-modal"
 
@@ -34,26 +34,144 @@ export function latLngToVector(latitude: number, longitude: number, radius = 2.0
   )
 }
 
+function createFallbackEarthTexture() {
+  if (typeof document === "undefined") return new THREE.Texture()
+
+  const canvas = document.createElement("canvas")
+  canvas.width = 1024
+  canvas.height = 512
+  const context = canvas.getContext("2d")
+  if (!context) return new THREE.Texture()
+
+  const ocean = context.createLinearGradient(0, 0, 0, canvas.height)
+  ocean.addColorStop(0, "#092b46")
+  ocean.addColorStop(0.5, "#061b32")
+  ocean.addColorStop(1, "#09263d")
+  context.fillStyle = ocean
+  context.fillRect(0, 0, canvas.width, canvas.height)
+
+  const project = ([longitude, latitude]: [number, number]) => [
+    ((longitude + 180) / 360) * canvas.width,
+    ((90 - latitude) / 180) * canvas.height,
+  ]
+  const continents: [number, number][][] = [
+    [[-168, 68], [-145, 72], [-126, 58], [-123, 48], [-112, 32], [-98, 18], [-83, 9], [-78, 25], [-80, 45], [-94, 54], [-106, 63], [-130, 70]],
+    [[-81, 12], [-68, 8], [-51, -3], [-44, -20], [-55, -36], [-67, -56], [-74, -42], [-78, -18]],
+    [[-11, 72], [15, 70], [32, 58], [45, 48], [35, 35], [28, 10], [17, -35], [7, -35], [-2, -5], [-16, 15], [-18, 38], [-8, 55]],
+    [[-10, 58], [-6, 70], [10, 72], [28, 65], [42, 55], [32, 45], [15, 46], [3, 51]],
+    [[30, 70], [60, 75], [95, 72], [130, 58], [160, 60], [178, 50], [150, 42], [135, 35], [122, 20], [105, 8], [98, 20], [82, 8], [70, 22], [57, 25], [45, 40], [33, 48]],
+    [[112, -11], [130, -10], [153, -25], [146, -40], [126, -44], [114, -31]],
+    [[-52, 82], [-30, 76], [-22, 64], [-42, 58], [-55, 68]],
+    [[-180, -68], [-150, -73], [-100, -70], [-50, -75], [0, -70], [50, -74], [100, -69], [150, -73], [180, -68], [180, -90], [-180, -90]],
+  ]
+  context.fillStyle = "#456b55"
+  context.strokeStyle = "#73906c"
+  context.lineWidth = 2
+  for (const continent of continents) {
+    context.beginPath()
+    continent.forEach((coordinate, index) => {
+      const [x, y] = project(coordinate)
+      if (index === 0) context.moveTo(x, y)
+      else context.lineTo(x, y)
+    })
+    context.closePath()
+    context.fill()
+    context.stroke()
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  texture.anisotropy = 4
+  return texture
+}
+
 function EarthSurface() {
-  const texture = useTexture("/assets/3d/texture_earth.webp")
-  const uniforms = useMemo(
-    () => ({
-      earthTexture: { value: texture },
-      cyan: { value: new THREE.Color("#00f0ff") },
-    }),
-    [texture],
-  )
+  const [texture, setTexture] = useState(createFallbackEarthTexture)
+  const textureRef = useRef(texture)
+
+  useEffect(() => {
+    let disposed = false
+    textureRef.current.needsUpdate = true
+    const image = new Image()
+    image.onload = () => {
+      if (disposed) return
+
+      const canvas = document.createElement("canvas")
+      canvas.width = 1024
+      canvas.height = 512
+      const context = canvas.getContext("2d")
+      if (!context) {
+        console.warn("Unable to prepare the Earth texture; keeping the procedural globe.")
+        return
+      }
+
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      const loadedTexture = new THREE.CanvasTexture(canvas)
+      loadedTexture.colorSpace = THREE.SRGBColorSpace
+      loadedTexture.wrapS = THREE.RepeatWrapping
+      loadedTexture.anisotropy = 4
+      textureRef.current.dispose()
+      textureRef.current = loadedTexture
+      setTexture(loadedTexture)
+    }
+    image.onerror = () => {
+      console.warn("Earth texture failed to load; keeping the procedural globe.")
+    }
+    image.src = "/assets/3d/texture_earth.webp"
+
+    return () => {
+      disposed = true
+      image.onload = null
+      image.onerror = null
+      textureRef.current.dispose()
+    }
+  }, [])
 
   return (
     <mesh>
-      <sphereGeometry args={[2, 96, 96]} />
-      <shaderMaterial
-        uniforms={uniforms}
-        vertexShader="varying vec2 vUv; varying vec3 vNormal; void main() { vUv = uv; vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-        fragmentShader="uniform sampler2D earthTexture; uniform vec3 cyan; varying vec2 vUv; varying vec3 vNormal; void main() { vec4 sample = texture2D(earthTexture, vUv); float land = smoothstep(0.18, 0.52, dot(sample.rgb, vec3(0.299, 0.587, 0.114))); float light = 0.45 + 0.55 * max(dot(vNormal, normalize(vec3(-0.4, 0.7, 1.0))), 0.0); vec3 color = mix(vec3(0.005, 0.035, 0.08), cyan * (0.65 + land * 0.7), land); gl_FragColor = vec4(color * light, 1.0); }"
-        toneMapped={false}
-      />
+      <sphereGeometry args={[2, 64, 64]} />
+      <meshStandardMaterial map={texture} color="#d9edff" roughness={0.92} metalness={0} />
     </mesh>
+  )
+}
+
+function Graticule() {
+  const geometry = useMemo(() => {
+    const positions: number[] = []
+    const radius = 2.018
+    const addLine = (start: THREE.Vector3, end: THREE.Vector3) => {
+      positions.push(start.x, start.y, start.z, end.x, end.y, end.z)
+    }
+
+    for (let latitude = -75; latitude <= 75; latitude += 15) {
+      let previous = latLngToVector(latitude, -180, radius)
+      for (let longitude = -176; longitude <= 180; longitude += 4) {
+        const next = latLngToVector(latitude, longitude, radius)
+        addLine(previous, next)
+        previous = next
+      }
+    }
+    for (let longitude = -180; longitude < 180; longitude += 15) {
+      let previous = latLngToVector(-88, longitude, radius)
+      for (let latitude = -84; latitude <= 88; latitude += 4) {
+        const next = latLngToVector(latitude, longitude, radius)
+        addLine(previous, next)
+        previous = next
+      }
+    }
+
+    const result = new THREE.BufferGeometry()
+    result.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3))
+    return result
+  }, [])
+
+  useEffect(() => () => geometry.dispose(), [geometry])
+
+  return (
+    <lineSegments geometry={geometry}>
+      <lineBasicMaterial color="#3dbdca" transparent opacity={0.24} />
+    </lineSegments>
   )
 }
 
@@ -102,54 +220,75 @@ function CameraFocus({
   return null
 }
 
-function GlobeScene({ onSelect }: { onSelect: (location: SignalLocation) => void }) {
+function GlobeScene({
+  onSelect,
+  showGrid,
+  showGraticule,
+  showMarkers,
+}: {
+  onSelect: (location: SignalLocation) => void
+  showGrid: boolean
+  showGraticule: boolean
+  showMarkers: boolean
+}) {
   const group = useRef<THREE.Group>(null)
 
   return (
     <group ref={group} rotation={[0, -0.45, 0]}>
+      <ambientLight intensity={1.1} />
+      <directionalLight position={[4, 3, 5]} intensity={2} color="#d9edff" />
       <mesh>
-        <sphereGeometry args={[2.08, 64, 64]} />
-        <meshBasicMaterial color="#00f0ff" transparent opacity={0.08} side={THREE.BackSide} />
-      </mesh>
-      <mesh>
-        <sphereGeometry args={[2.01, 32, 32]} />
-        <meshBasicMaterial color="#00f0ff" wireframe transparent opacity={0.3} />
+        <sphereGeometry args={[2.075, 48, 48]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          side={THREE.BackSide}
+          vertexShader="varying vec3 vNormal; varying vec3 vViewPosition; void main() { vec4 viewPosition = modelViewMatrix * vec4(position, 1.0); vNormal = normalize(normalMatrix * normal); vViewPosition = -viewPosition.xyz; gl_Position = projectionMatrix * viewPosition; }"
+          fragmentShader="varying vec3 vNormal; varying vec3 vViewPosition; void main() { float rim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 2.2); gl_FragColor = vec4(0.0, 0.72, 0.92, rim * 0.28); }"
+        />
       </mesh>
       <Suspense fallback={null}>
         <EarthSurface />
       </Suspense>
-      {activeLocations.map((location) => {
-        const position = latLngToVector(location.latitude, location.longitude)
-        return (
-          <group key={location.id} position={position}>
-            <mesh
-              onClick={(event) => {
-                event.stopPropagation()
-                onSelect(location)
-              }}
-              onPointerOver={() => {
-                document.body.style.cursor = "pointer"
-              }}
-              onPointerOut={() => {
-                document.body.style.cursor = "auto"
-              }}
-            >
-              <sphereGeometry args={[0.085, 16, 16]} />
-              <meshBasicMaterial color={statusColors[location.telemetryStatus]} />
-            </mesh>
-            <mesh scale={1.8}>
-              <sphereGeometry args={[0.085, 12, 12]} />
-              <meshBasicMaterial color={statusColors[location.telemetryStatus]} transparent opacity={0.22} />
-            </mesh>
-            <Html center distanceFactor={8} style={{ pointerEvents: "none" }}>
-              <span
-                className="globe-node-pulse"
-                style={{ ["--node-color" as string]: statusColors[location.telemetryStatus] }}
-              />
-            </Html>
-          </group>
-        )
-      })}
+      {showGrid && (
+        <mesh>
+          <sphereGeometry args={[2.012, 32, 32]} />
+          <meshBasicMaterial color="#00d9e8" wireframe transparent opacity={0.16} />
+        </mesh>
+      )}
+      {showGraticule && <Graticule />}
+      {showMarkers && activeLocations.map((location) => {
+          const position = latLngToVector(location.latitude, location.longitude, 2.03)
+          return (
+            <group key={location.id} position={position}>
+              <mesh
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onSelect(location)
+                }}
+                onPointerOver={() => {
+                  document.body.style.cursor = "pointer"
+                }}
+                onPointerOut={() => {
+                  document.body.style.cursor = "auto"
+                }}
+              >
+                <sphereGeometry args={[0.085, 12, 12]} />
+                <meshBasicMaterial color={statusColors[location.telemetryStatus]} />
+              </mesh>
+              <mesh scale={1.8}>
+                <sphereGeometry args={[0.085, 10, 10]} />
+                <meshBasicMaterial color={statusColors[location.telemetryStatus]} transparent opacity={0.22} />
+              </mesh>
+              <Html center distanceFactor={8} style={{ pointerEvents: "none" }}>
+                <span
+                  className="globe-node-pulse"
+                  style={{ ["--node-color" as string]: statusColors[location.telemetryStatus] }}
+                />
+              </Html>
+            </group>
+          )
+        })}
       <Sparkles count={80} scale={7} size={1.5} speed={0.25} color="#00f0ff" />
     </group>
   )
@@ -182,6 +321,9 @@ export function HolographicGlobe({
 }) {
   const [focusedLocation, setFocusedLocation] = useState<SignalLocation | null>(null)
   const [webglLost, setWebglLost] = useState(false)
+  const [showGrid, setShowGrid] = useState(true)
+  const [showGraticule, setShowGraticule] = useState(true)
+  const [showMarkers, setShowMarkers] = useState(true)
 
   const handleFocusComplete = (location: SignalLocation) => {
     setFocusedLocation(null)
@@ -225,7 +367,12 @@ export function HolographicGlobe({
               <PerspectiveCamera makeDefault position={[0, 0, 6.4]} fov={38} />
               <color attach="background" args={["#030712"]} />
               <CameraFocus targetLocation={focusedLocation} onComplete={handleFocusComplete} />
-              <GlobeScene onSelect={setFocusedLocation} />
+              <GlobeScene
+                onSelect={setFocusedLocation}
+                showGrid={showGrid}
+                showGraticule={showGraticule}
+                showMarkers={showMarkers}
+              />
               <OrbitControls
                 enablePan={false}
                 enableDamping
@@ -239,6 +386,27 @@ export function HolographicGlobe({
             </Canvas>
           )}
         </GlobeErrorBoundary>
+        <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5" role="group" aria-label="Globe overlay layers">
+          {([
+            ["Grid", showGrid, setShowGrid],
+            ["Graticule", showGraticule, setShowGraticule],
+            ["Markers", showMarkers, setShowMarkers],
+          ] as const).map(([label, enabled, setEnabled]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={enabled}
+              onClick={() => setEnabled(!enabled)}
+              className={`rounded border px-2 py-1 font-mono text-[9px] uppercase tracking-wider backdrop-blur-sm ${
+                enabled
+                  ? "border-primary/60 bg-background/80 text-primary"
+                  : "border-border bg-background/60 text-muted-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="globe-scanline" aria-hidden="true" />
         <div className="globe-label globe-label-west">NODE / {labelNodeId}</div>
         <div className="globe-label globe-label-east">{activeLocations.length} TRACKED RELAYS</div>
