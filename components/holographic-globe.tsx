@@ -2,7 +2,7 @@
 
 import { Html, OrbitControls, PerspectiveCamera, Sparkles, useTexture } from "@react-three/drei"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { useMemo, useRef, useState } from "react"
+import { Component, Suspense, useMemo, useRef, useState, type ReactNode } from "react"
 import * as THREE from "three"
 import type { SignalLocation } from "@/components/street-view-modal"
 
@@ -24,15 +24,25 @@ const statusColors: Record<TelemetryStatus, string> = {
   "Active Ingestion": "#ffe04a",
 }
 
-function latLngToVector(latitude: number, longitude: number, radius = 2.03) {
+export function latLngToVector(latitude: number, longitude: number, radius = 2.03) {
   const phi = (90 - latitude) * (Math.PI / 180)
   const theta = (longitude + 180) * (Math.PI / 180)
-  return new THREE.Vector3(-radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.cos(theta))
+  return new THREE.Vector3(
+    -radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta),
+  )
 }
 
 function EarthSurface() {
-  const texture = useTexture("/assets/3d/texture_earth.png")
-  const uniforms = useMemo(() => ({ earthTexture: { value: texture }, cyan: { value: new THREE.Color("#00f0ff") } }), [texture])
+  const texture = useTexture("/assets/3d/texture_earth.webp")
+  const uniforms = useMemo(
+    () => ({
+      earthTexture: { value: texture },
+      cyan: { value: new THREE.Color("#00f0ff") },
+    }),
+    [texture],
+  )
 
   return (
     <mesh>
@@ -47,16 +57,33 @@ function EarthSurface() {
   )
 }
 
-function CameraFocus({ targetLocation, onComplete }: { targetLocation: SignalLocation | null; onComplete: () => void }) {
+function CameraFocus({
+  targetLocation,
+  onComplete,
+}: {
+  targetLocation: SignalLocation | null
+  onComplete: (location: SignalLocation) => void
+}) {
   const { camera } = useThree()
-  const animation = useRef<{ from: THREE.Vector3; to: THREE.Vector3; started: number } | null>(null)
-  const lastTarget = useRef<string | null>(null)
+  const animation = useRef<{ from: THREE.Vector3; to: THREE.Vector3; started: number; target: SignalLocation } | null>(null)
+  const lastTargetId = useRef<string | null>(null)
 
   useFrame(() => {
-    if (targetLocation && targetLocation.id !== lastTarget.current) {
-      const target = latLngToVector(targetLocation.latitude, targetLocation.longitude, 3.35).normalize().multiplyScalar(3.35)
-      animation.current = { from: camera.position.clone(), to: target, started: performance.now() }
-      lastTarget.current = targetLocation.id
+    if (targetLocation && targetLocation.id !== lastTargetId.current) {
+      const target = latLngToVector(targetLocation.latitude, targetLocation.longitude, 3.35)
+        .normalize()
+        .multiplyScalar(3.35)
+      animation.current = {
+        from: camera.position.clone(),
+        to: target,
+        started: performance.now(),
+        target: targetLocation,
+      }
+      lastTargetId.current = targetLocation.id
+    }
+
+    if (!targetLocation) {
+      lastTargetId.current = null
     }
 
     if (!animation.current) return
@@ -65,8 +92,10 @@ function CameraFocus({ targetLocation, onComplete }: { targetLocation: SignalLoc
     camera.position.lerpVectors(animation.current.from, animation.current.to, eased)
     camera.lookAt(0, 0, 0)
     if (progress === 1) {
+      const completed = animation.current.target
       animation.current = null
-      onComplete()
+      lastTargetId.current = null
+      onComplete(completed)
     }
   })
 
@@ -75,8 +104,6 @@ function CameraFocus({ targetLocation, onComplete }: { targetLocation: SignalLoc
 
 function GlobeScene({ onSelect }: { onSelect: (location: SignalLocation) => void }) {
   const group = useRef<THREE.Group>(null)
-  const { gl } = useThree()
-  gl.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 
   return (
     <group ref={group} rotation={[0, -0.45, 0]}>
@@ -88,20 +115,38 @@ function GlobeScene({ onSelect }: { onSelect: (location: SignalLocation) => void
         <sphereGeometry args={[2.01, 32, 32]} />
         <meshBasicMaterial color="#00f0ff" wireframe transparent opacity={0.3} />
       </mesh>
-      <EarthSurface />
+      <Suspense fallback={null}>
+        <EarthSurface />
+      </Suspense>
       {activeLocations.map((location) => {
         const position = latLngToVector(location.latitude, location.longitude)
         return (
           <group key={location.id} position={position}>
-            <mesh onClick={(event) => { event.stopPropagation(); onSelect(location) }} onPointerOver={() => { document.body.style.cursor = "pointer" }} onPointerOut={() => { document.body.style.cursor = "auto" }}>
-              <sphereGeometry args={[0.075, 16, 16]} />
+            <mesh
+              onClick={(event) => {
+                event.stopPropagation()
+                onSelect(location)
+              }}
+              onPointerOver={() => {
+                document.body.style.cursor = "pointer"
+              }}
+              onPointerOut={() => {
+                document.body.style.cursor = "auto"
+              }}
+            >
+              <sphereGeometry args={[0.085, 16, 16]} />
               <meshBasicMaterial color={statusColors[location.telemetryStatus]} />
             </mesh>
             <mesh scale={1.8}>
-              <sphereGeometry args={[0.075, 12, 12]} />
+              <sphereGeometry args={[0.085, 12, 12]} />
               <meshBasicMaterial color={statusColors[location.telemetryStatus]} transparent opacity={0.22} />
             </mesh>
-            <Html center distanceFactor={8} style={{ pointerEvents: "none" }}><span className="globe-node-pulse" style={{ ["--node-color" as string]: statusColors[location.telemetryStatus] }} /></Html>
+            <Html center distanceFactor={8} style={{ pointerEvents: "none" }}>
+              <span
+                className="globe-node-pulse"
+                style={{ ["--node-color" as string]: statusColors[location.telemetryStatus] }}
+              />
+            </Html>
           </group>
         )
       })}
@@ -110,22 +155,126 @@ function GlobeScene({ onSelect }: { onSelect: (location: SignalLocation) => void
   )
 }
 
-export function HolographicGlobe({ onSelect }: { onSelect: (location: SignalLocation) => void }) {
+class GlobeErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback
+    }
+    return this.props.children
+  }
+}
+
+export function HolographicGlobe({
+  onSelect,
+  activeNodeId,
+}: {
+  onSelect: (location: SignalLocation) => void
+  activeNodeId?: string | null
+}) {
   const [focusedLocation, setFocusedLocation] = useState<SignalLocation | null>(null)
+  const [webglLost, setWebglLost] = useState(false)
+
+  const handleFocusComplete = (location: SignalLocation) => {
+    setFocusedLocation(null)
+    onSelect(location)
+  }
+
+  const labelNodeId = focusedLocation?.id ?? activeNodeId ?? "WEST-02"
+
+  const fallbackView = (
+    <div className="flex h-full min-h-72 flex-col items-center justify-center gap-3 p-6 text-center">
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
+        3D telemetry fallback
+      </p>
+      <p className="max-w-sm text-xs leading-5 text-muted-foreground">
+        WebGL is unavailable on this device. Select any relay node below to inspect its telemetry snapshot.
+      </p>
+    </div>
+  )
 
   return (
-    <div className="holographic-globe" aria-label="Interactive Three.js globe showing global signal nodes" role="application">
-      <Canvas dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
-        <PerspectiveCamera makeDefault position={[0, 0, 6.4]} fov={38} />
-        <color attach="background" args={["#030712"]} />
-        <CameraFocus targetLocation={focusedLocation} onComplete={() => { if (focusedLocation) onSelect(focusedLocation) }} />
-        <GlobeScene onSelect={setFocusedLocation} />
-        <OrbitControls enablePan={false} enableDamping dampingFactor={0.08} minDistance={2.25} maxDistance={9} rotateSpeed={0.55} zoomSpeed={1.15} touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }} />
-      </Canvas>
-      <div className="globe-scanline" aria-hidden="true" />
-      <div className="globe-label globe-label-west">NODE / WEST-02</div>
-      <div className="globe-label globe-label-east">42 ACTIVE NODES</div>
-      <div className="globe-map-hint">PINCH TO ZOOM · DRAG TO ROTATE</div>
+    <div className="flex flex-col">
+      <div
+        className="holographic-globe"
+        aria-label="Interactive Three.js globe showing global signal nodes"
+        role="application"
+      >
+        <GlobeErrorBoundary fallback={fallbackView}>
+          {webglLost ? (
+            fallbackView
+          ) : (
+            <Canvas
+              dpr={[1, 2]}
+              gl={{ antialias: true, alpha: true }}
+              onCreated={({ gl }) => {
+                gl.domElement.addEventListener("webglcontextlost", (event) => {
+                  event.preventDefault()
+                  setWebglLost(true)
+                })
+              }}
+            >
+              <PerspectiveCamera makeDefault position={[0, 0, 6.4]} fov={38} />
+              <color attach="background" args={["#030712"]} />
+              <CameraFocus targetLocation={focusedLocation} onComplete={handleFocusComplete} />
+              <GlobeScene onSelect={setFocusedLocation} />
+              <OrbitControls
+                enablePan={false}
+                enableDamping
+                dampingFactor={0.08}
+                minDistance={2.25}
+                maxDistance={9}
+                rotateSpeed={0.55}
+                zoomSpeed={1.15}
+                touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
+              />
+            </Canvas>
+          )}
+        </GlobeErrorBoundary>
+        <div className="globe-scanline" aria-hidden="true" />
+        <div className="globe-label globe-label-west">NODE / {labelNodeId}</div>
+        <div className="globe-label globe-label-east">{activeLocations.length} TRACKED RELAYS</div>
+        <div className="globe-map-hint">PINCH TO ZOOM · DRAG TO ROTATE · TAP NODE BELOW</div>
+      </div>
+
+      <div
+        className="grid grid-cols-2 gap-2 border-t border-border bg-card/80 p-3 sm:grid-cols-3 sm:p-4"
+        aria-label="Relay node quick selector"
+      >
+        {activeLocations.map((location) => {
+          const isSelected = labelNodeId === location.id
+          return (
+            <button
+              key={location.id}
+              type="button"
+              onClick={() => onSelect(location)}
+              className={`flex min-h-11 flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors ${
+                isSelected
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "border-border bg-background/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+              }`}
+            >
+              <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-foreground">
+                <span
+                  className="inline-block size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: statusColors[location.telemetryStatus] }}
+                  aria-hidden="true"
+                />
+                {location.id}
+              </span>
+              <span className="mt-0.5 text-xs text-muted-foreground">{location.name}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }

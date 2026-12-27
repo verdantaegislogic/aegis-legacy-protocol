@@ -30,27 +30,28 @@
 html { background: var(--background); }
 body { margin: 0; background: radial-gradient(circle at 72% 20%, #0b1d42 0%, #030712 52%, #02050d 100%); color: var(--foreground); font-family: Arial, Helvetica, sans-serif; }
 
-.holographic-globe { position: relative; height: 100%; min-height: 20rem; width: 100%; overflow: hidden; background: radial-gradient(circle at center, rgba(0, 240, 255, 0.16), transparent 48%), linear-gradient(145deg, #030712, #0b1329); }
+.holographic-globe { position: relative; height: 18rem; min-height: 18rem; width: 100%; overflow: hidden; background: radial-gradient(circle at center, rgba(0, 240, 255, 0.16), transparent 48%), linear-gradient(145deg, #030712, #0b1329); }
+@media (min-width: 640px) { .holographic-globe { height: 24rem; min-height: 24rem; } }
 .holographic-globe canvas { display: block; touch-action: none; }
 .globe-scanline { pointer-events: none; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgba(0, 240, 255, 0.08) 50%, transparent 100%); mix-blend-mode: screen; }
 .globe-node-pulse { display: block; width: 0.5rem; height: 0.5rem; border: 1px solid var(--node-color); border-radius: 999px; box-shadow: 0 0 8px var(--node-color), 0 0 18px var(--node-color); animation: telemetry-pulse 1.8s ease-out infinite; }
 @keyframes telemetry-pulse { 0% { transform: scale(0.7); opacity: 0.8; } 100% { transform: scale(2.8); opacity: 0; } }
-.globe-label { position: absolute; bottom: 1.25rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.625rem; letter-spacing: 0.16em; color: #6d9ab8; }
-.globe-label-west { left: 1.25rem; }
-.globe-label-east { right: 1.25rem; color: #00f0ff; }
-.globe-map-hint { position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); pointer-events: none; color: rgba(174, 225, 242, 0.7); font: 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em; white-space: nowrap; }
+.globe-label { position: absolute; bottom: 0.9rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; letter-spacing: 0.12em; color: #8ab4cf; }
+.globe-label-west { left: 1rem; }
+.globe-label-east { right: 1rem; color: #00f0ff; }
+.globe-map-hint { position: absolute; top: 0.85rem; left: 50%; max-width: calc(100% - 1.5rem); transform: translateX(-50%); pointer-events: none; color: rgba(174, 225, 242, 0.8); font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-align: center; line-height: 1.3; }
 
 button { font: inherit; }
 .street-view-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgba(1, 5, 16, 0.82); backdrop-filter: blur(12px); }
-.street-view-card { width: min(100%, 42rem); overflow: hidden; border: 1px solid rgba(0, 240, 255, 0.42); border-radius: 1rem; background: #071226; box-shadow: 0 0 60px rgba(0, 240, 255, 0.18); }
-.street-view-header { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1rem 0.85rem; }
-.street-view-kicker, .street-view-footer span { display: flex; align-items: center; gap: 0.4rem; color: #00f0ff; font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
-.street-view-kicker svg, .street-view-footer svg { width: 0.8rem; height: 0.8rem; }
+.street-view-card { width: min(100%, 42rem); max-height: 90dvh; overflow-y: auto; border: 1px solid rgba(0, 240, 255, 0.42); border-radius: 1rem; background: #071226; box-shadow: 0 0 60px rgba(0, 240, 255, 0.18); }
+.street-view-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1rem 1rem 0.85rem; }
+.street-view-kicker, .street-view-footer span { display: flex; align-items: center; gap: 0.4rem; color: #00f0ff; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+.street-view-kicker svg, .street-view-footer svg { width: 0.875rem; height: 0.875rem; flex: 0 0 auto; }
 .street-view-header h2 { margin: 0.4rem 0 0.2rem; font-size: 1.2rem; font-weight: 500; }
-.street-view-header p { margin: 0; color: #7693ad; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; }
-.street-view-close { display: grid; flex: 0 0 auto; place-items: center; width: 2rem; height: 2rem; border: 1px solid #16365c; border-radius: 999px; background: transparent; color: #7693ad; cursor: pointer; }
+.street-view-header p { margin: 0; color: #8ab4cf; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.street-view-close { display: grid; flex: 0 0 auto; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid #16365c; border-radius: 999px; background: transparent; color: #8ab4cf; cursor: pointer; }
 .street-view-close:hover { color: #e8f7ff; border-color: #00f0ff; }
-.street-view-close svg { width: 1rem; height: 1rem; }
+.street-view-close svg { width: 1.1rem; height: 1.1rem; }
 .street-view-frame { position: relative; aspect-ratio: 16 / 9; background: #030712; }
 .telemetry-map { overflow: hidden; border-top: 1px solid rgba(0, 240, 255, 0.2); border-bottom: 1px solid rgba(0, 240, 255, 0.2); }
 .telemetry-map img { width: 100%; height: 100%; object-fit: cover; opacity: 0.78; filter: saturate(1.15) contrast(1.08); }
@@ -62,28 +63,35 @@ button { font: inherit; }
 .telemetry-crosshair::before { width: 6rem; height: 1px; }
 .telemetry-crosshair::after { width: 1px; height: 6rem; }
 .telemetry-crosshair svg { position: relative; width: 1.5rem; height: 1.5rem; stroke-width: 1; }
-.telemetry-map-readout { position: absolute; left: 0.75rem; bottom: 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.65rem; border-left: 2px solid #00f0ff; background: rgba(3, 7, 18, 0.75); color: #7693ad; font: 8px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.1em; }
-.telemetry-map-readout strong { color: #00f0ff; font-size: 9px; }
+.telemetry-map-readout { position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.75rem; width: fit-content; max-width: calc(100% - 1.5rem); display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.65rem; border-left: 2px solid #00f0ff; background: rgba(3, 7, 18, 0.82); color: #8ab4cf; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.06em; }
+.telemetry-map-readout strong { color: #00f0ff; font-size: 11px; }
 @keyframes map-scan { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
-.street-view-actions { display: flex; gap: 0.6rem; padding: 0 1rem 1rem; }
-.street-view-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.25rem; border-radius: 0.5rem; padding: 0.55rem 0.75rem; font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
-.street-view-actions svg { width: 0.9rem; height: 0.9rem; }
+.street-view-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0 1rem 1rem; }
+.street-view-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.75rem; border-radius: 0.5rem; padding: 0.65rem 0.9rem; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.street-view-actions svg { width: 1rem; height: 1rem; }
 .street-view-verify { border: 1px solid #39ff88; background: rgba(57, 255, 136, 0.12); color: #39ff88; }
 .street-view-verify:disabled { cursor: default; opacity: 0.8; }
-.street-view-secondary { border: 1px solid #16365c; background: transparent; color: #7693ad; }
+.street-view-secondary { border: 1px solid #16365c; background: transparent; color: #8ab4cf; }
 .street-view-secondary:disabled { cursor: default; opacity: 0.45; }
 .street-view-telemetry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; padding: 1rem; border-top: 1px solid #16365c; }
 .street-view-telemetry div { display: flex; flex-direction: column; gap: 0.25rem; }
-.street-view-telemetry span { color: #7693ad; font: 9px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.12em; }
+.street-view-telemetry span { color: #8ab4cf; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.08em; }
 .street-view-telemetry strong { display: flex; align-items: center; gap: 0.35rem; color: #e8f7ff; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
-.street-view-telemetry i { width: 5px; height: 5px; border-radius: 50%; background: #00f0ff; box-shadow: 0 0 8px #00f0ff; }
-.street-view-telemetry .status-badge { width: fit-content; border: 1px solid currentColor; border-radius: 999px; padding: 0.3rem 0.5rem; font-size: 10px; }
+.street-view-telemetry i { width: 6px; height: 6px; border-radius: 50%; background: #00f0ff; box-shadow: 0 0 8px #00f0ff; flex: 0 0 auto; }
+.street-view-telemetry .status-badge { width: fit-content; border: 1px solid currentColor; border-radius: 999px; padding: 0.3rem 0.6rem; font-size: 11px; }
 .street-view-telemetry .status-verified-signals { color: #39ff88; }
 .street-view-telemetry .status-needs-verification { color: #ff4567; }
 .street-view-telemetry .status-active-ingestion { color: #ffe04a; }
-.street-view-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1rem; background: #030712; }
-.street-view-footer span { color: #7693ad; font-size: 9px; letter-spacing: 0.08em; }
-@media (max-width: 480px) { .street-view-backdrop { align-items: end; padding: 0.5rem; } .street-view-card { border-radius: 1rem 1rem 0.5rem 0.5rem; } .street-view-frame { aspect-ratio: 4 / 3; } }
+.street-view-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom)); background: #030712; }
+.street-view-footer span { color: #8ab4cf; font-size: 11px; letter-spacing: 0.06em; }
+@media (max-width: 480px) {
+  .street-view-backdrop { align-items: end; padding: 0.5rem; }
+  .street-view-card { border-radius: 1rem 1rem 0.5rem 0.5rem; }
+  .street-view-frame { aspect-ratio: 4 / 3; }
+  .street-view-actions { flex-direction: column; }
+  .street-view-actions button { width: 100%; }
+  .street-view-telemetry { grid-template-columns: 1fr; }
+}
 
 ::selection { background: color-mix(in oklab, var(--primary) 28%, transparent); color: var(--foreground); }
 
