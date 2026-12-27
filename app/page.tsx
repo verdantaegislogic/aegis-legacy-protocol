@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Activity, ArrowUpRight, Bell, ChevronRight, CircleCheck, Radio, ShieldCheck, Wifi } from "lucide-react"
+import type { SignalLedgerEntry } from "@/app/actions"
 import { SignalEntryModal } from "@/components/signal-entry-modal"
 import { HolographicGlobe } from "@/components/holographic-globe"
 import { StreetViewModal, type SignalLocation } from "@/components/street-view-modal"
@@ -12,15 +13,18 @@ const signals = [
   { label: "Reality checks", value: "99.98%", delta: "+0.3%", tone: "positive" },
 ]
 
-const events = [
-  { time: "09:42:18", title: "Inbound call screened", detail: "+1 (209) 332-4588 · dropped", status: "Blocked" },
-  { time: "09:39:04", title: "Reality signature verified", detail: "stream_7F2A · edge-west-02", status: "Verified" },
-  { time: "09:35:51", title: "AI analysis completed", detail: "latency 184ms · confidence 0.97", status: "Clear" },
+const initialEvents: SignalLedgerEntry[] = [
+  { id: "evt-1", time: "09:42:18", title: "Inbound call screened", detail: "+1 (209) 332-4588 · dropped", status: "Blocked", confidence: "1.00" },
+  { id: "evt-2", time: "09:39:04", title: "Reality signature verified", detail: "stream_7F2A · edge-west-02", status: "Verified", confidence: "1.00" },
+  { id: "evt-3", time: "09:35:51", title: "AI analysis completed", detail: "latency 184ms · confidence 0.97", status: "Clear", confidence: "0.97" },
 ]
 
 export default function Dashboard() {
   const [selectedLocation, setSelectedLocation] = useState<SignalLocation | null>(null)
   const [verifiedIds, setVerifiedIds] = useState<Set<string>>(() => new Set())
+  const [events, setEvents] = useState<SignalLedgerEntry[]>(initialEvents)
+  const [showHashes, setShowHashes] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const handleVerifiedChange = (locationId: string, verified: boolean) => {
     setVerifiedIds((previous) => {
@@ -29,6 +33,15 @@ export default function Dashboard() {
       else next.delete(locationId)
       return next
     })
+  }
+
+  const handleSignalCreated = (entry: SignalLedgerEntry) => {
+    setEvents((previous) => [entry, ...previous])
+    setNotice(`Logged "${entry.title}" (${entry.status} · ${entry.confidence})`)
+  }
+
+  const scrollToLedger = () => {
+    document.getElementById("signal-ledger")?.scrollIntoView({ behavior: "smooth" })
   }
 
   return (
@@ -48,9 +61,16 @@ export default function Dashboard() {
             <span className="hidden items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-primary sm:flex">
               <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" /> Systems nominal
             </span>
-            <SignalEntryModal />
+            <SignalEntryModal onSignalCreated={handleSignalCreated} />
             <button
               type="button"
+              onClick={() =>
+                setNotice((current) =>
+                  current
+                    ? null
+                    : `${events.length} ledger events · ${verifiedIds.size} relay(s) reviewed this session`,
+                )
+              }
               className="grid size-11 place-items-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label="Notifications"
             >
@@ -58,6 +78,22 @@ export default function Dashboard() {
             </button>
           </div>
         </header>
+
+        {notice && (
+          <div
+            role="status"
+            className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2.5 text-xs text-foreground"
+          >
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="font-mono text-[11px] uppercase tracking-wider text-primary hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         <section className="flex flex-1 flex-col gap-8 py-8 lg:py-12">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
@@ -68,6 +104,7 @@ export default function Dashboard() {
             </div>
             <button
               type="button"
+              onClick={scrollToLedger}
               className="flex min-h-11 w-fit items-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted"
             >
               Open protocol log <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -114,7 +151,7 @@ export default function Dashboard() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <section id="signal-ledger" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">Recent activity</p>
@@ -122,15 +159,20 @@ export default function Dashboard() {
                 </div>
                 <button
                   type="button"
+                  onClick={() => setShowHashes((current) => !current)}
                   className="grid size-11 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  aria-label="View all activity"
+                  aria-label={showHashes ? "Hide verification hashes" : "Show verification hashes"}
+                  aria-expanded={showHashes}
                 >
-                  <ChevronRight className="size-5" aria-hidden="true" />
+                  <ChevronRight
+                    className={`size-5 transition-transform ${showHashes ? "rotate-90" : ""}`}
+                    aria-hidden="true"
+                  />
                 </button>
               </div>
               <div className="mt-6 flex flex-col gap-5">
                 {events.map((event) => (
-                  <div key={event.time} className="flex gap-3">
+                  <div key={event.id} className="flex gap-3">
                     <div className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/5">
                       <CircleCheck className="size-3.5 text-primary" aria-hidden="true" />
                     </div>
@@ -140,7 +182,14 @@ export default function Dashboard() {
                         <span className="font-mono text-[11px] uppercase tracking-wider text-primary">{event.status}</span>
                       </div>
                       <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">{event.detail}</p>
-                      <p className="mt-1 font-mono text-[11px] text-muted-foreground/80">{event.time} UTC</p>
+                      <p className="mt-1 font-mono text-[11px] text-muted-foreground/80">
+                        {event.time} UTC · confidence {event.confidence}
+                      </p>
+                      {showHashes && event.hash && (
+                        <p className="mt-1 break-all font-mono text-[11px] text-primary/80">
+                          sha256:{event.hash.slice(0, 24)}…
+                        </p>
+                      )}
                     </div>
                   </div>
                 ))}

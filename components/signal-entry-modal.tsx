@@ -6,13 +6,19 @@ import {
   createSignalEntryAction,
   initialSignalActionState,
   type SignalActionState,
+  type SignalLedgerEntry,
 } from "@/app/actions"
 
-export function SignalEntryModal() {
+export function SignalEntryModal({
+  onSignalCreated,
+}: {
+  onSignalCreated?: (entry: SignalLedgerEntry) => void
+}) {
   const [open, setOpen] = useState(false)
   const [showFeedback, setShowFeedback] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const lastEntryIdRef = useRef<string | null>(null)
 
   const handleAction = async (previousState: SignalActionState, formData: FormData) => {
     setShowFeedback(true)
@@ -34,11 +40,15 @@ export function SignalEntryModal() {
 
   useEffect(() => {
     if (state.ok && showFeedback) {
+      if (state.entry && state.entry.id !== lastEntryIdRef.current) {
+        lastEntryIdRef.current = state.entry.id
+        onSignalCreated?.(state.entry)
+      }
       formRef.current?.reset()
       setShowFeedback(false)
       setOpen(false)
     }
-  }, [state.ok, showFeedback])
+  }, [state.ok, state.entry, showFeedback, onSignalCreated])
 
   const openModal = () => {
     setShowFeedback(false)

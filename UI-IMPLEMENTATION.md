@@ -1,7 +1,9 @@
 # Aegis Legacy Protocol - UI Implementation Guide
 
+> **Status Notice (Updated):** The active production application deployed by Vercel (`vercel.json`) is the **Next.js App Router** dashboard under `app/`, `components/`, and `lib/truth-engine/` (using Three.js / React Three Fiber and Tailwind CSS v4). The standalone Leaflet/HTML prototypes described below are archived under `archive/legacy/` for historical reference; `index-leaflet-mobile.html` and `aegis-theme.css` are not present in this repository.
+
 ## Overview
-Complete styling and component system for the Aegis Legacy Protocol Truth Engine with three implementation options.
+Complete styling and component system for the Aegis Legacy Protocol Truth Engine with three historical implementation options.
 
 ## Files & Versions
 
