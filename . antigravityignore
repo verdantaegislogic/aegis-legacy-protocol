@@ -1,0 +1,30 @@
+# Dependencies & build output
+node_modules/
+.next/
+out/
+dist/
+build/
+
+# Package locks & caches
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+*.tsbuildinfo
+.eslintcache
+
+# Vercel & local env
+.vercel/
+.env*
+
+# Large assets & docs (uncomment if needed)
+public/textures/
+public/images/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.mp4
+*.glb
+*.gltf
+*.md
