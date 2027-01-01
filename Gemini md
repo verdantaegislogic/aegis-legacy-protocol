@@ -1,0 +1,15 @@
+# Aegis Legacy Protocol (ALP) — Agent Rules
+
+## Workflow
+- Mobile-only developer workflow (GitHub web/app + Vercel + Antigravity Mobile). No local desktop CLI assumed.
+- Keep edits minimal and scoped strictly to the exact file(s) named in the prompt. Never scan or refactor unrelated files.
+- Always present a short plan before modifying multiple files.
+
+## Strict Scope Isolation
+- This repo is strictly for **Aegis Legacy Protocol**: mobile-first PWA, Truth Engine (Triple-Check Integrity Loop: Source Authentication, Consensus Filtering, Validator Seals), Vigil/Validator/Executive agents, 3D Earth globe overlays, hardware attestation, Scam-Shield, Aegis Emergency voice trigger, and offline resilience.
+- Do NOT add or reference genealogy, Lost and Found Money, mining claims/AIA, or the roadside assistance app.
+
+## Technical & Naming Rules
+- Use **Commander and First Mate** terminology (never master/slave).
+- Keep all private API keys server-side only (no `NEXT_PUBLIC_` prefix on secrets).
+- Protect existing working December 26–27, 2026 mobile UI and 3D globe fixes unless explicitly asked to change them.
